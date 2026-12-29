@@ -1,0 +1,232 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'icons/**'
+      - 'android-config/**'
+      - '.github/workflows/build-android-apk.yml'
+
+jobs:
+  build-apk:
+    name: Build Signed Memoir APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Python (for launcher icons)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow for Android launcher icons
+        run: pip install --quiet Pillow
+
+      - name: Prepare Capacitor Android project
+        run: |
+          mkdir -p android-build/www/icons
+          cp index.html android-build/www/index.html
+          cp manifest.json android-build/www/manifest.json
+          cp icons/*.png android-build/www/icons/
+
+          cat << 'EOF' > android-build/package.json
+          {
+            "name": "memoir-android",
+            "version": "1.0.0",
+            "private": true,
+            "dependencies": {
+              "@capacitor/core": "7.6.11",
+              "@capacitor/android": "7.6.11",
+              "@capacitor-firebase/authentication": "7.5.0"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "7.6.11"
+            }
+          }
+          EOF
+
+          cat << 'EOF' > android-build/capacitor.config.json
+          {
+            "appId": "com.manthan.memoir",
+            "appName": "Memoir",
+            "webDir": "www",
+            "backgroundColor": "#090807",
+            "plugins": {
+              "FirebaseAuthentication": {
+                "skipNativeAuth": true,
+                "providers": ["google.com"]
+              }
+            }
+          }
+          EOF
+
+          cd android-build
+          npm install --no-audit --no-fund --legacy-peer-deps
+          npx cap add android
+
+      - name: Copy google-services.json and decode signing keystore
+        env:
+          MEMOIR_KEYSTORE_B64: ${{ secrets.MEMOIR_KEYSTORE_B64 }}
+        run: |
+          cp android-config/google-services.json android-build/android/app/google-services.json
+          if [ -z "$MEMOIR_KEYSTORE_B64" ]; then
+            echo "::error::MEMOIR_KEYSTORE_B64 secret is missing!"
+            exit 1
+          fi
+          echo "$MEMOIR_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/memoir-release.p12"
+
+      - name: Patch Gradle config for Google Sign-In & Release signing
+        run: |
+          node << 'EOF'
+          const fs = require('fs');
+          const path = require('path');
+          const androidDir = path.join('android-build', 'android');
+
+          // 1. variables.gradle: enable Google Sign-In in @capacitor-firebase/authentication
+          const varsPath = path.join(androidDir, 'variables.gradle');
+          let vars = fs.readFileSync(varsPath, 'utf8');
+          if (!vars.includes('rgcfaIncludeGoogle')) {
+            vars = vars.replace(/ext\s*\{/, "ext {\n    rgcfaIncludeGoogle = true");
+          }
+          fs.writeFileSync(varsPath, vars, 'utf8');
+
+          // 2. android/build.gradle: ensure com.google.gms:google-services classpath
+          const rootGradlePath = path.join(androidDir, 'build.gradle');
+          let rootGradle = fs.readFileSync(rootGradlePath, 'utf8');
+          if (!rootGradle.includes('com.google.gms:google-services')) {
+            rootGradle = rootGradle.replace(
+              /dependencies\s*\{/,
+              "dependencies {\n        classpath 'com.google.gms:google-services:4.4.4'"
+            );
+            fs.writeFileSync(rootGradlePath, rootGradle, 'utf8');
+          }
+
+          // 3. android/app/build.gradle: add release signing config reading env vars & apply google-services
+          const appGradlePath = path.join(androidDir, 'app', 'build.gradle');
+          let appGradle = fs.readFileSync(appGradlePath, 'utf8');
+          const signingSnippet = `
+              signingConfigs {
+                  release {
+                      def ksPath = System.getenv("MEMOIR_KEYSTORE_PATH")
+                      if (ksPath != null && !ksPath.isEmpty()) {
+                          storeFile file(ksPath)
+                          storeType "PKCS12"
+                          storePassword System.getenv("MEMOIR_KEYSTORE_PASS")
+                          keyAlias System.getenv("MEMOIR_KEY_ALIAS")
+                          keyPassword System.getenv("MEMOIR_KEY_PASS")
+                      }
+                  }
+              }
+          `;
+          if (!appGradle.includes('MEMOIR_KEYSTORE_PATH')) {
+            appGradle = appGradle.replace(/buildTypes\s*\{/, signingSnippet + '\n    buildTypes {');
+            appGradle = appGradle.replace(
+              /(release\s*\{[\s\S]*?)(minifyEnabled\s+\w+)/,
+              "$1signingConfig signingConfigs.release\n            $2"
+            );
+          }
+          if (!appGradle.includes("com.google.gms.google-services")) {
+            appGradle += "\napply plugin: 'com.google.gms.google-services'\n";
+          }
+          fs.writeFileSync(appGradlePath, appGradle, 'utf8');
+
+          // 4. Add dark splash / icon background color
+          const colorsPath = path.join(androidDir, 'app', 'src', 'main', 'res', 'values', 'ic_launcher_background.xml');
+          if (fs.existsSync(colorsPath)) {
+            fs.writeFileSync(colorsPath, `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#090807</color>\n</resources>\n`, 'utf8');
+          }
+
+          console.log('Gradle & colors patched successfully.');
+          EOF
+
+      - name: Generate Android launcher icons from Memoir PNGs
+        run: |
+          python3 << 'EOF'
+          import os
+          from PIL import Image, ImageDraw
+
+          res_dir = 'android-build/android/app/src/main/res'
+          base_icon = Image.open('icons/icon-512.png').convert('RGBA')
+          fg_icon = Image.open('icons/icon-maskable-512.png').convert('RGBA')
+
+          sizes = {
+              'mipmap-mdpi': (48, 108),
+              'mipmap-hdpi': (72, 162),
+              'mipmap-xhdpi': (96, 216),
+              'mipmap-xxhdpi': (144, 324),
+              'mipmap-xxxhdpi': (192, 432),
+          }
+
+          for folder, (legacy_px, fg_px) in sizes.items():
+              out_dir = os.path.join(res_dir, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              icon = base_icon.resize((legacy_px, legacy_px), Image.Resampling.LANCZOS)
+              icon.save(os.path.join(out_dir, 'ic_launcher.png'), 'PNG')
+
+              # Round launcher icon
+              mask = Image.new('L', (legacy_px, legacy_px), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, legacy_px - 1, legacy_px - 1), fill=255)
+              round_icon = Image.new('RGBA', (legacy_px, legacy_px), (0, 0, 0, 0))
+              round_icon.paste(icon, (0, 0), mask)
+              round_icon.save(os.path.join(out_dir, 'ic_launcher_round.png'), 'PNG')
+
+              # Adaptive foreground icon
+              fg = fg_icon.resize((fg_px, fg_px), Image.Resampling.LANCZOS)
+              fg.save(os.path.join(out_dir, 'ic_launcher_foreground.png'), 'PNG')
+
+          print('Generated all Android mipmap icons.')
+          EOF
+
+      - name: Sync Capacitor & Build Signed Release APK
+        env:
+          MEMOIR_KEYSTORE_PATH: ${{ runner.temp }}/memoir-release.p12
+          MEMOIR_KEYSTORE_PASS: ${{ secrets.MEMOIR_KEYSTORE_PASS }}
+          MEMOIR_KEY_ALIAS: ${{ secrets.MEMOIR_KEY_ALIAS }}
+          MEMOIR_KEY_PASS: ${{ secrets.MEMOIR_KEY_PASS }}
+        run: |
+          cd android-build
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Verify APK signature & stage Memoir.apk
+        run: |
+          APK_SRC="android-build/android/app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK_SRC" ]; then
+            echo "::error::app-release.apk not found!"
+            exit 1
+          fi
+          cp "$APK_SRC" Memoir.apk
+          ls -lh Memoir.apk
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs Memoir.apk
+          fi
+
+      - name: Upload Memoir.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Memoir-Android-APK
+          path: Memoir.apk
+          retention-days: 90
