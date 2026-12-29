@@ -551,6 +551,55 @@
                 </button>
               </div>
             </div>
+
+            <!-- Optional Daily Spendings -->
+            <div class="px-4 py-3 rounded-2xl bg-[var(--surface-30-elevated)]/45 border border-[var(--border-subtle)] space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <svg class="w-3.5 h-3.5 text-[var(--accent-10)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                  </svg>
+                  <span class="font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Today's Spendings</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button id="btn-cycle-currency" type="button" class="px-2 py-0.5 rounded-full font-mono text-[10px] bg-[var(--surface-30)] text-[var(--text-secondary)] border border-[var(--border-30)] hover:border-[var(--accent-10)] hover:text-[var(--text-primary)] transition" title="Switch currency (₹ / $ / € / £)">
+                    ₹
+                  </button>
+                  <span id="spendings-total-label" class="font-mono text-[10px] text-[var(--text-muted)]">Optional</span>
+                </div>
+              </div>
+
+              <div id="spendings-list" class="space-y-1.5">
+                <!-- Populated by JS -->
+              </div>
+
+              <div id="spending-input-row" class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                <input
+                  id="input-spending-label"
+                  type="text"
+                  maxlength="60"
+                  placeholder="+ What did you spend on? (e.g. Coffee, Auto)"
+                  class="flex-1 min-w-[140px] bg-transparent text-xs sm:text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)]/80 focus:outline-none py-1"
+                />
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--surface-30)] border border-[var(--border-30)] focus-within:border-[var(--accent-10)] transition">
+                    <span id="spending-currency-prefix" class="font-mono text-xs text-[var(--text-muted)]">₹</span>
+                    <input
+                      id="input-spending-amount"
+                      type="number"
+                      min="0"
+                      step="any"
+                      inputmode="decimal"
+                      placeholder="0"
+                      class="w-16 bg-transparent font-mono text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)]/70 focus:outline-none"
+                    />
+                  </div>
+                  <button id="btn-add-spending" type="button" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[var(--surface-30)] text-[var(--text-secondary)] border border-[var(--border-30)] hover:text-[var(--text-primary)] hover:border-[var(--accent-10)] transition">
+                    Add
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Daily Question & Optional Quick Layouts -->
@@ -1034,6 +1083,32 @@
           </div>
         </div>
 
+        <!-- Monthly Spendings Summary -->
+        <div class="p-3.5 rounded-2xl bg-[var(--surface-30)]/75 border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-10)] border border-[var(--accent-10)]/25 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+              </svg>
+            </div>
+            <div>
+              <div class="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">This Month's Spendings</div>
+              <div id="insight-month-spending" class="font-serif text-xl font-medium text-[var(--text-primary)] leading-tight mt-0.5">₹0</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-4 text-right">
+            <div>
+              <div class="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Daily Avg</div>
+              <div id="insight-avg-spending" class="font-mono text-xs font-medium text-[var(--text-secondary)] mt-0.5">₹0</div>
+            </div>
+            <div class="w-px h-7 bg-[var(--border-30)]"></div>
+            <div>
+              <div class="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">All-Time</div>
+              <div id="insight-total-spending" class="font-mono text-xs font-medium text-[var(--accent-10)] mt-0.5">₹0</div>
+            </div>
+          </div>
+        </div>
+
         <!-- Streak Milestones -->
         <div class="space-y-2 pt-1 border-t border-[var(--border-subtle)]">
           <div class="flex items-center justify-between">
@@ -1480,6 +1555,7 @@
       createUserWithEmailAndPassword,
       signInWithEmailAndPassword,
       GoogleAuthProvider,
+      signInWithCredential,
       signInWithPopup,
       signInWithRedirect,
       getRedirectResult,
@@ -1545,6 +1621,9 @@
     const STORAGE_THEME_KEY = 'daily_summary_theme';
     const STORAGE_PRIVACY_KEY = 'daily_summary_privacy_v1';
     const STORAGE_CLOUD_CONFIG_KEY = 'daily_summary_cloud_config_v1';
+    const STORAGE_CURRENCY_KEY = 'daily_summary_currency_v1';
+    const CURRENCY_OPTIONS = ['₹', '$', '€', '£'];
+    const MAX_SPENDINGS_PER_DAY = 50;
     const IDLE_LOCK_MS = 5 * 60 * 1000;
     // MOODS
     // ==========================================
@@ -1747,6 +1826,8 @@
     let selectedMood = 'calm';
     let selectedTags = new Set();
     let selectedGoals = [];
+    let selectedSpendings = [];
+    let currentCurrency = '₹';
     let selectedAttachments = [];
     let previewingAttachment = null;
     const MAX_ATTACHMENTS_PER_DAY = 4;
@@ -1820,6 +1901,15 @@
       goalInputRow: document.getElementById('goal-input-row'),
       inputNewGoal: document.getElementById('input-new-goal'),
       btnAddGoal: document.getElementById('btn-add-goal'),
+
+      btnCycleCurrency: document.getElementById('btn-cycle-currency'),
+      spendingsTotalLabel: document.getElementById('spendings-total-label'),
+      spendingsList: document.getElementById('spendings-list'),
+      spendingInputRow: document.getElementById('spending-input-row'),
+      inputSpendingLabel: document.getElementById('input-spending-label'),
+      spendingCurrencyPrefix: document.getElementById('spending-currency-prefix'),
+      inputSpendingAmount: document.getElementById('input-spending-amount'),
+      btnAddSpending: document.getElementById('btn-add-spending'),
 
       promptText: document.getElementById('prompt-text'),
       btnInsertPrompt: document.getElementById('btn-insert-prompt'),
@@ -1900,6 +1990,9 @@
       insightBestStreak: document.getElementById('insight-best-streak'),
       insightAvgWords: document.getElementById('insight-avg-words'),
       insightGoalsRate: document.getElementById('insight-goals-rate'),
+      insightMonthSpending: document.getElementById('insight-month-spending'),
+      insightAvgSpending: document.getElementById('insight-avg-spending'),
+      insightTotalSpending: document.getElementById('insight-total-spending'),
       insightRankBadge: document.getElementById('insight-rank-badge'),
       insightRankName: document.getElementById('insight-rank-name'),
       insightRankTier: document.getElementById('insight-rank-tier'),
@@ -2779,14 +2872,31 @@
       els.btnCloudGoogleText.textContent = 'Opening Google…';
       try {
         userManuallySignedOut = false;
+
+        // Use native Google Sign-In when running inside the Capacitor Android APK
+        const isNative = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+        const nativeFbAuth = isNative ? window.Capacitor?.Plugins?.FirebaseAuthentication : null;
+        if (nativeFbAuth) {
+          const result = await nativeFbAuth.signInWithGoogle({ skipNativeAuth: true });
+          const idToken = result?.credential?.idToken;
+          if (!idToken) {
+            throw new Error('Google sign-in did not return an ID token.');
+          }
+          const credential = GoogleAuthProvider.credential(idToken);
+          await signInWithCredential(auth, credential);
+          showToast('Signed in with Google! Syncing your journal…');
+          return;
+        }
+
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
         await signInWithPopup(auth, provider);
         showToast('Signed in with Google! Syncing your journal…');
       } catch (err) {
         const code = err?.code || '';
-        if (code.includes('popup-closed-by-user') || code.includes('cancelled-popup-request')) {
-          // User closed popup intentionally
+        const msgRaw = String(err?.message || '');
+        if (code.includes('popup-closed-by-user') || code.includes('cancelled-popup-request') || /cancel/i.test(msgRaw)) {
+          // User closed picker intentionally
         } else if (code.includes('popup-blocked')) {
           try {
             const provider = new GoogleAuthProvider();
@@ -2803,7 +2913,7 @@
           els.cloudAuthError.textContent = 'Enable Google sign-in in Firebase Console → Authentication → Sign-in method.';
           els.cloudAuthError.classList.remove('hidden');
         } else {
-          els.cloudAuthError.textContent = err?.message || 'Google sign-in failed. Please try again.';
+          els.cloudAuthError.textContent = msgRaw || 'Google sign-in failed. Please try again.';
           els.cloudAuthError.classList.remove('hidden');
         }
       } finally {
@@ -2842,6 +2952,11 @@
         if (prefUnsubscribe) {
           prefUnsubscribe();
           prefUnsubscribe = null;
+        }
+        const isNative = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+        const nativeFbAuth = isNative ? window.Capacitor?.Plugins?.FirebaseAuthentication : null;
+        if (nativeFbAuth) {
+          try { await nativeFbAuth.signOut(); } catch (e) {}
         }
         await signOut(auth);
         currentUser = null;
@@ -3621,6 +3736,146 @@
       els.datePicker.value = dateKey;
     }
 
+    // ==========================================
+    // DAILY SPENDINGS TRACKER
+    // ==========================================
+    function formatMoney(amount) {
+      const num = Number(amount) || 0;
+      const isWhole = Math.abs(num - Math.round(num)) < 0.001;
+      const formatted = num.toLocaleString(undefined, {
+        minimumFractionDigits: isWhole ? 0 : 2,
+        maximumFractionDigits: 2
+      });
+      return `${currentCurrency}${formatted}`;
+    }
+
+    function loadSavedCurrency() {
+      try {
+        const saved = localStorage.getItem(STORAGE_CURRENCY_KEY);
+        if (saved && CURRENCY_OPTIONS.includes(saved)) {
+          currentCurrency = saved;
+        }
+      } catch (e) {}
+      updateCurrencyUI();
+    }
+
+    function updateCurrencyUI() {
+      if (els.btnCycleCurrency) els.btnCycleCurrency.textContent = currentCurrency;
+      if (els.spendingCurrencyPrefix) els.spendingCurrencyPrefix.textContent = currentCurrency;
+      renderSpendingsList();
+      renderSpendingInsights();
+    }
+
+    function cycleCurrency() {
+      const idx = CURRENCY_OPTIONS.indexOf(currentCurrency);
+      currentCurrency = CURRENCY_OPTIONS[(idx + 1) % CURRENCY_OPTIONS.length];
+      try {
+        localStorage.setItem(STORAGE_CURRENCY_KEY, currentCurrency);
+      } catch (e) {}
+      updateCurrencyUI();
+      showToast(`Currency set to ${currentCurrency}`);
+    }
+
+    function renderSpendingsList() {
+      if (!els.spendingsList || !els.spendingsTotalLabel) return;
+      els.spendingsList.innerHTML = '';
+
+      const total = selectedSpendings.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+
+      if (selectedSpendings.length === 0) {
+        els.spendingsTotalLabel.textContent = 'Optional';
+        els.spendingsTotalLabel.className = 'font-mono text-[10px] text-[var(--text-muted)]';
+        return;
+      }
+
+      els.spendingsTotalLabel.textContent = `Total: ${formatMoney(total)}`;
+      els.spendingsTotalLabel.className = 'font-mono text-[11px] font-medium text-[var(--accent-10)]';
+
+      selectedSpendings.forEach((item, index) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[var(--surface-30)]/80 border border-[var(--border-subtle)] animate-fade-up';
+        row.innerHTML = `
+          <span class="text-xs text-[var(--text-primary)] truncate">${escapeHtml(item.label)}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-mono text-xs font-medium text-[var(--text-primary)]">${escapeHtml(formatMoney(item.amount))}</span>
+            <button type="button" class="w-5 h-5 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:text-red-500 hover:bg-[var(--surface-30-elevated)] transition" aria-label="Remove spending">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        `;
+        row.querySelector('button').addEventListener('click', () => {
+          selectedSpendings.splice(index, 1);
+          renderSpendingsList();
+          renderSpendingInsights();
+          saveCurrentEntry(true);
+        });
+        els.spendingsList.appendChild(row);
+      });
+    }
+
+    function addSpendingItem() {
+      const label = els.inputSpendingLabel?.value.trim().slice(0, 60) || '';
+      const amount = parseFloat(els.inputSpendingAmount?.value);
+
+      if (!label) {
+        showToast('Enter what you spent on.');
+        els.inputSpendingLabel?.focus();
+        return;
+      }
+      if (isNaN(amount) || amount <= 0 || amount > 100000000) {
+        showToast('Enter an amount greater than 0.');
+        els.inputSpendingAmount?.focus();
+        return;
+      }
+      if (selectedSpendings.length >= MAX_SPENDINGS_PER_DAY) {
+        showToast(`Maximum ${MAX_SPENDINGS_PER_DAY} spendings per day.`);
+        return;
+      }
+
+      selectedSpendings.push({
+        id: `sp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        label,
+        amount: Math.round(amount * 100) / 100
+      });
+
+      els.inputSpendingLabel.value = '';
+      els.inputSpendingAmount.value = '';
+      els.inputSpendingLabel.focus();
+
+      renderSpendingsList();
+      renderSpendingInsights();
+      saveCurrentEntry(true);
+    }
+
+    function renderSpendingInsights() {
+      if (!els.insightMonthSpending) return;
+      const now = new Date();
+      const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+      let monthTotal = 0;
+      let allTimeTotal = 0;
+      let daysWithSpendings = 0;
+
+      entriesMap.forEach((entry, key) => {
+        if (!Array.isArray(entry?.spendings) || entry.spendings.length === 0) return;
+        const daySum = entry.spendings.reduce((s, item) => s + (Number(item.amount) || 0), 0);
+        if (daySum > 0) {
+          allTimeTotal += daySum;
+          daysWithSpendings++;
+          if (String(key).startsWith(currentMonthPrefix)) {
+            monthTotal += daySum;
+          }
+        }
+      });
+
+      const avgPerDay = daysWithSpendings > 0 ? allTimeTotal / daysWithSpendings : 0;
+      els.insightMonthSpending.textContent = formatMoney(monthTotal);
+      els.insightAvgSpending.textContent = formatMoney(avgPerDay);
+      els.insightTotalSpending.textContent = formatMoney(allTimeTotal);
+    }
+
     function buildEntryFromEditor() {
       const existing = entriesMap.get(selectedDateKey);
       const now = Date.now();
@@ -3631,9 +3886,14 @@
         highlight: els.inputHighlight.value.trim().slice(0, 140),
         summary: els.inputSummary.value,
         goals: selectedGoals.slice(0, 3).map(g => ({
-          id: String(g.id || `g_${now}`),
+          id: String(g.id || `g_${now}`).slice(0, 128),
           text: String(g.text || '').trim().slice(0, 90),
           done: Boolean(g.done)
+        })),
+        spendings: selectedSpendings.slice(0, MAX_SPENDINGS_PER_DAY).map((s, i) => ({
+          id: String(s.id || `sp_${now}_${i}`).slice(0, 128),
+          label: String(s.label || '').trim().slice(0, 60) || 'Item',
+          amount: Math.min(100000000, Math.max(0, Math.round((Number(s.amount) || 0) * 100) / 100))
         })),
         tags: Array.from(selectedTags).slice(0, 30),
         attachments: selectedAttachments.slice(0, MAX_ATTACHMENTS_PER_DAY),
@@ -3643,7 +3903,7 @@
     }
 
     function isEntryContentEmpty(entry) {
-      return !entry.title && !entry.highlight && !entry.summary.trim() && entry.goals.length === 0 && entry.attachments.length === 0 && entry.tags.length === 0;
+      return !entry.title && !entry.highlight && !entry.summary.trim() && entry.goals.length === 0 && entry.spendings.length === 0 && entry.attachments.length === 0 && entry.tags.length === 0;
     }
 
     function loadDateIntoEditor(dateKey) {
@@ -3665,6 +3925,7 @@
       els.inputHighlight.value = entry?.highlight || '';
       els.inputSummary.value = entry?.summary || '';
       selectedGoals = Array.isArray(entry?.goals) ? entry.goals.map(g => ({ ...g })) : [];
+      selectedSpendings = Array.isArray(entry?.spendings) ? entry.spendings.map(s => ({ ...s })) : [];
       selectedTags = new Set(Array.isArray(entry?.tags) ? entry.tags : []);
       selectedTags.forEach(t => availableTags.add(t));
       selectedAttachments = Array.isArray(entry?.attachments) ? entry.attachments.map(a => ({ ...a })) : [];
@@ -3676,6 +3937,7 @@
 
       renderMoodSelector();
       renderGoals();
+      renderSpendingsList();
       renderTags();
       renderAttachments();
       updateWordCount();
@@ -3997,6 +4259,7 @@
       renderCalendar();
       renderTagFilterOptions();
       renderHistoryList();
+      renderSpendingInsights();
     }
 
     // ==========================================
@@ -4010,6 +4273,7 @@
       els.insightBestStreak.textContent = String(stats.bestStreak);
       els.insightAvgWords.textContent = String(stats.avgWords);
       els.insightGoalsRate.textContent = stats.goalsRate;
+      renderSpendingInsights();
 
       els.insightRankBadge.innerHTML = stats.rank.icon;
       els.insightRankName.textContent = stats.rank.name;
@@ -4159,6 +4423,11 @@
           lines.push('', '**Goals:**');
           entry.goals.forEach(g => lines.push(`- [${g.done ? 'x' : ' '}] ${g.text}`));
         }
+        if ((entry.spendings || []).length > 0) {
+          const daySum = entry.spendings.reduce((s, item) => s + (Number(item.amount) || 0), 0);
+          lines.push('', `**Spendings (${formatMoney(daySum)}):**`);
+          entry.spendings.forEach(s => lines.push(`- ${s.label}: ${formatMoney(s.amount)}`));
+        }
         if (entry.summary) lines.push('', entry.summary.trim());
         return lines.join('\n');
       });
@@ -4173,6 +4442,7 @@
         exportedAt: new Date().toISOString(),
         theme: currentTheme,
         palette: currentPaletteId,
+        currency: currentCurrency,
         entries: Array.from(entriesMap.values()).sort((a, b) => a.dateKey.localeCompare(b.dateKey))
       };
       triggerDownload(`memoir-backup-${getTodayKey()}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
@@ -4210,6 +4480,16 @@
                       done: Boolean(g?.done)
                     }))
                   : [],
+                spendings: Array.isArray(item.spendings)
+                  ? item.spendings
+                      .slice(0, MAX_SPENDINGS_PER_DAY)
+                      .filter(s => s && typeof s.label === 'string' && s.label.trim().length > 0 && !isNaN(Number(s.amount)))
+                      .map((s, i) => ({
+                        id: String(s.id || `sp_${Date.now()}_${i}`).slice(0, 128),
+                        label: String(s.label).trim().slice(0, 60),
+                        amount: Math.min(100000000, Math.max(0, Math.round(Number(s.amount) * 100) / 100))
+                      }))
+                  : [],
                 tags: Array.isArray(item.tags)
                   ? item.tags.slice(0, 30).map(t => String(t || '').slice(0, 60)).filter(Boolean)
                   : [],
@@ -4242,6 +4522,11 @@
           }
         }
 
+        if (parsed?.currency && CURRENCY_OPTIONS.includes(parsed.currency)) {
+          currentCurrency = parsed.currency;
+          try { localStorage.setItem(STORAGE_CURRENCY_KEY, currentCurrency); } catch (e) {}
+          updateCurrencyUI();
+        }
         if (parsed?.theme || parsed?.palette) {
           applyAppearance(parsed.theme || currentTheme, parsed.palette || currentPaletteId, true);
         }
@@ -4310,6 +4595,18 @@
           e.preventDefault();
           addGoalFromInput();
         }
+      });
+
+      // Spendings
+      els.btnAddSpending.addEventListener('click', addSpendingItem);
+      els.btnCycleCurrency.addEventListener('click', cycleCurrency);
+      [els.inputSpendingLabel, els.inputSpendingAmount].forEach((inputEl) => {
+        inputEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addSpendingItem();
+          }
+        });
       });
 
       // Prompt & Quick Layouts
@@ -4472,6 +4769,7 @@
     async function initApp() {
       initAppearanceFromLocal();
       loadPrivacyConfig();
+      loadSavedCurrency();
       updatePrivacyUI();
       renderPrompt();
       renderStartersList();
@@ -4491,8 +4789,9 @@
 
     initApp();
 
-    // Register Service Worker for installable PWA & Android APK support
-    if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
+    // Register Service Worker for web PWA (skip inside Capacitor native APK)
+    const isCapacitorNative = Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+    if (!isCapacitorNative && 'serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
       });
