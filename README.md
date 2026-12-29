@@ -208,6 +208,13 @@ service cloud.firestore {
 3. Under **Build and deployment**, set **Source** to **Deploy from a branch**, branch **`main`**, folder **`/ (root)`**, then click **Save**.
 4. Your site will be live at `https://manthan1816.github.io/MEMOIR/`.
 
+### 3. Android APK (via PWABuilder — Free, No Android Studio)
+Memoir is an installable **Progressive Web App (PWA)** with `manifest.json`, `sw.js`, PNG app icons (`192×192`, `512×512`, maskable), and `.nojekyll` ready for `.well-known/assetlinks.json`.
+1. Open [PWABuilder.com](https://www.pwabuilder.com/) and paste `https://manthan1816.github.io/MEMOIR/`.
+2. Click **Package for stores → Android → Generate Package** (choose **Other Android** / **Signed APK** options).
+3. Download the zip, unzip it, and install the `.apk` on your Android phone. **Google Sign-In works out of the box.**
+4. *(Optional — remove the browser bar)*: Copy `assetlinks.json` from the PWABuilder zip into `.well-known/assetlinks.json` in this repo and push to `main` (`.nojekyll` is already included so GitHub Pages serves it).
+
 ## Privacy Note
 
 Firebase Web `apiKey` values identify your Firebase project publicly in client-side code — they are not secret passwords. Access to your journal entries is enforced strictly by **Firebase Authentication** and **Cloud Firestore Security Rules**. Keep regular `.json` backups if you enable a local PIN lock, since browser PIN locks have no server-side reset.
