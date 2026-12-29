@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "961506063574",
+    "project_id": "memoir-dd661",
+    "storage_bucket": "memoir-dd661.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:961506063574:android:fe0bce1aa34a6cb9268577",
+        "android_client_info": {
+          "package_name": "com.manthan.memoir"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "961506063574-ee56m92g13qe6p7jm9ed2rbnj4uu34qe.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.manthan.memoir",
+            "certificate_hash": "62f18ffa769c0fb154fab8ccad239bfdc969c7db"
+          }
+        },
+        {
+          "client_id": "961506063574-0bo82k0m51tosbmkdlbj1uotqqmv49if.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA9Fptm-xEKIhSXEq4m3N2EBGb_nTpZcMQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "961506063574-0bo82k0m51tosbmkdlbj1uotqqmv49if.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
