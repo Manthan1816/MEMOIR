@@ -25,6 +25,10 @@ rules_version = '2';
 //       - text: string (required, 0..90 chars)
 //       - done: bool (required)
 //   - tags: list (optional, max 30 strings, each 0..60 chars)
+//   - spendings: list (optional, max 50 maps):
+//       - id: string (required, 1..128 chars)
+//       - label: string (required, 1..60 chars)
+//       - amount: number (required, 0..100000000)
 //   - attachments: list (optional, max 4 maps):
 //       - id: string (required, 1..128 chars)
 //       - name: string (required, 1..255 chars)
@@ -139,6 +143,84 @@ service cloud.firestore {
              isValidTagAt(tags, 27) && isValidTagAt(tags, 28) && isValidTagAt(tags, 29);
     }
 
+    // Validate a single spending item inside an entry's spendings list
+    function isValidSpendingItem(item) {
+      return item is map &&
+             item.keys().hasOnly(['id', 'label', 'amount']) &&
+             item.keys().hasAll(['id', 'label', 'amount']) &&
+             item.id is string && item.id.size() > 0 && item.id.size() <= 128 &&
+             item.label is string && item.label.size() > 0 && item.label.size() <= 60 &&
+             item.amount is number && item.amount >= 0 && item.amount <= 100000000;
+    }
+
+    // Validate a single spending element at index idx if present
+    function isValidSpendingAt(spendings, idx) {
+      return spendings.size() <= idx ||
+             isValidSpendingItem(spendings[idx]);
+    }
+
+    // Validate spending slices of 10 indices each (short-circuits on shorter lists)
+    function isValidSpendings0to9(spendings) {
+      return spendings.size() <= 0 || (
+               isValidSpendingAt(spendings, 0) && isValidSpendingAt(spendings, 1) &&
+               isValidSpendingAt(spendings, 2) && isValidSpendingAt(spendings, 3) &&
+               isValidSpendingAt(spendings, 4) && isValidSpendingAt(spendings, 5) &&
+               isValidSpendingAt(spendings, 6) && isValidSpendingAt(spendings, 7) &&
+               isValidSpendingAt(spendings, 8) && isValidSpendingAt(spendings, 9)
+             );
+    }
+
+    function isValidSpendings10to19(spendings) {
+      return spendings.size() <= 10 || (
+               isValidSpendingAt(spendings, 10) && isValidSpendingAt(spendings, 11) &&
+               isValidSpendingAt(spendings, 12) && isValidSpendingAt(spendings, 13) &&
+               isValidSpendingAt(spendings, 14) && isValidSpendingAt(spendings, 15) &&
+               isValidSpendingAt(spendings, 16) && isValidSpendingAt(spendings, 17) &&
+               isValidSpendingAt(spendings, 18) && isValidSpendingAt(spendings, 19)
+             );
+    }
+
+    function isValidSpendings20to29(spendings) {
+      return spendings.size() <= 20 || (
+               isValidSpendingAt(spendings, 20) && isValidSpendingAt(spendings, 21) &&
+               isValidSpendingAt(spendings, 22) && isValidSpendingAt(spendings, 23) &&
+               isValidSpendingAt(spendings, 24) && isValidSpendingAt(spendings, 25) &&
+               isValidSpendingAt(spendings, 26) && isValidSpendingAt(spendings, 27) &&
+               isValidSpendingAt(spendings, 28) && isValidSpendingAt(spendings, 29)
+             );
+    }
+
+    function isValidSpendings30to39(spendings) {
+      return spendings.size() <= 30 || (
+               isValidSpendingAt(spendings, 30) && isValidSpendingAt(spendings, 31) &&
+               isValidSpendingAt(spendings, 32) && isValidSpendingAt(spendings, 33) &&
+               isValidSpendingAt(spendings, 34) && isValidSpendingAt(spendings, 35) &&
+               isValidSpendingAt(spendings, 36) && isValidSpendingAt(spendings, 37) &&
+               isValidSpendingAt(spendings, 38) && isValidSpendingAt(spendings, 39)
+             );
+    }
+
+    function isValidSpendings40to49(spendings) {
+      return spendings.size() <= 40 || (
+               isValidSpendingAt(spendings, 40) && isValidSpendingAt(spendings, 41) &&
+               isValidSpendingAt(spendings, 42) && isValidSpendingAt(spendings, 43) &&
+               isValidSpendingAt(spendings, 44) && isValidSpendingAt(spendings, 45) &&
+               isValidSpendingAt(spendings, 46) && isValidSpendingAt(spendings, 47) &&
+               isValidSpendingAt(spendings, 48) && isValidSpendingAt(spendings, 49)
+             );
+    }
+
+    // Validate spendings list (up to 50 spending maps) without unsupported loops
+    function isValidSpendingsList(spendings) {
+      return spendings is list &&
+             spendings.size() <= 50 &&
+             isValidSpendings0to9(spendings) &&
+             isValidSpendings10to19(spendings) &&
+             isValidSpendings20to29(spendings) &&
+             isValidSpendings30to39(spendings) &&
+             isValidSpendings40to49(spendings);
+    }
+
     // Validate a single attachment map inside an entry's attachments list
     // Uses O(1) prefix slicing instead of regex on potentially large base64 strings.
     function isValidAttachmentItem(item) {
@@ -183,7 +265,7 @@ service cloud.firestore {
     function isValidEntry(data, dateKey) {
       return data.keys().hasOnly([
                'dateKey', 'title', 'mood', 'highlight', 'summary',
-               'goals', 'tags', 'attachments', 'createdAt', 'updatedAt'
+               'goals', 'tags', 'spendings', 'attachments', 'createdAt', 'updatedAt'
              ]) &&
              data.keys().hasAll(['dateKey']) &&
              data.dateKey is string &&
@@ -195,6 +277,7 @@ service cloud.firestore {
              isValidOptionalString(data, 'summary', 0, 50000) &&
              (!('goals' in data) || isValidGoalsList(data.goals)) &&
              (!('tags' in data) || isValidTagsList(data.tags)) &&
+             (!('spendings' in data) || isValidSpendingsList(data.spendings)) &&
              (!('attachments' in data) || isValidAttachmentsList(data.attachments)) &&
              isValidOptionalEpochMs(data, 'createdAt') &&
              isValidOptionalEpochMs(data, 'updatedAt');
