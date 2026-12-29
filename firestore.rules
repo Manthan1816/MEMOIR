@@ -1,0 +1,248 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Application: Memoir (daily journaling web app)
+// Note: No parent user profile document is created at
+// /artifacts/daily-summary-app/users/{userId}; rules therefore do
+// NOT require parent document existence checks.
+//
+// Collection: /artifacts/daily-summary-app/users/{userId}/entries
+// Document ID: {dateKey} (format: YYYY-MM-DD, e.g., 2026-12-29)
+// Access: Strictly owner-only (request.auth.uid == userId)
+// Writes: Client uses setDoc(..., entry, { merge: true }) for both
+//   creates and updates (including localStorage sync and JSON restore).
+// Fields:
+//   - dateKey: string (required, immutable via path match, format ^\d{4}-\d{2}-\d{2}$, equals {dateKey})
+//   - title: string (optional, 0..120 chars)
+//   - mood: string (optional, enum: 'radiant' | 'calm' | 'neutral' | 'weary' | 'tough' | legacy 'great' | 'good' | 'low')
+//   - highlight: string (optional, 0..140 chars)
+//   - summary: string (optional, 0..50000 chars)
+//   - goals: list (optional, max 3 maps):
+//       - id: string (required, 1..128 chars)
+//       - text: string (required, 0..90 chars)
+//       - done: bool (required)
+//   - tags: list (optional, max 30 strings, each 0..60 chars)
+//   - attachments: list (optional, max 4 maps):
+//       - id: string (required, 1..128 chars)
+//       - name: string (required, 1..255 chars)
+//       - type: string (required, 0..128 chars)
+//       - size: number (required, 0..716800 bytes)
+//       - dataUrl: string (required, starts with 'data:', max 750000 chars)
+//       - isImage: bool (required)
+//       - width: number | null (optional, 0..20000)
+//       - height: number | null (optional, 0..20000)
+//   - createdAt: number (optional, epoch ms, 1..9999999999999)
+//       Note: Intentionally allowed to update by owner so JSON backup
+//       restores and localStorage re-syncs do not fail.
+//   - updatedAt: number (optional, epoch ms, 1..9999999999999)
+//
+// Document: /artifacts/daily-summary-app/users/{userId}/preferences/ui
+// Document ID: ui (exact literal)
+// Access: Strictly owner-only (request.auth.uid == userId)
+// Writes: Client uses setDoc(prefRef, { theme, palette }, { merge: true })
+// Fields (at least one required):
+//   - theme: string (optional, enum: 'dark' | 'light')
+//   - palette: string (optional, enum: 'obsidian-champagne' | 'velvet-rose' | 'botanical-sage' | 'kiln-ochre' | 'plum-apricot')
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the request is from an authenticated user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the user-scoped path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validate YYYY-MM-DD date key format
+    // Note: Regex validates format only, not calendar validity (e.g., Feb 31).
+    function isValidDateKey(dateKey) {
+      return dateKey is string &&
+             dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    // Validate an optional string field bounded by minLen..maxLen
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+             (data[field] is string &&
+              data[field].size() >= minLen &&
+              data[field].size() <= maxLen);
+    }
+
+    // Validate an optional epoch-ms timestamp number
+    function isValidOptionalEpochMs(data, field) {
+      return !(field in data) ||
+             (data[field] is number &&
+              data[field] > 0 &&
+              data[field] <= 9999999999999);
+    }
+
+    // Validate an optional image dimension (number or null)
+    function isValidOptionalDimension(item, field) {
+      return !(field in item) ||
+             item[field] == null ||
+             (item[field] is number &&
+              item[field] >= 0 &&
+              item[field] <= 20000);
+    }
+
+    // Validate a single goal item inside an entry's goals list
+    function isValidGoalItem(item) {
+      return item is map &&
+             item.keys().hasOnly(['id', 'text', 'done']) &&
+             item.keys().hasAll(['id', 'text', 'done']) &&
+             item.id is string && item.id.size() > 0 && item.id.size() <= 128 &&
+             item.text is string && item.text.size() <= 90 &&
+             item.done is bool;
+    }
+
+    // Validate goals list (up to 3 goal maps) without unsupported loops
+    function isValidGoalsList(goals) {
+      return goals is list &&
+             goals.size() <= 3 &&
+             (goals.size() < 1 || isValidGoalItem(goals[0])) &&
+             (goals.size() < 2 || isValidGoalItem(goals[1])) &&
+             (goals.size() < 3 || isValidGoalItem(goals[2]));
+    }
+
+    // Validate a single tag element at index idx if present
+    function isValidTagAt(tags, idx) {
+      return tags.size() <= idx ||
+             (tags[idx] is string && tags[idx].size() <= 60);
+    }
+
+    // Validate tags list (up to 30 strings, max 60 chars each)
+    function isValidTagsList(tags) {
+      return tags is list &&
+             tags.size() <= 30 &&
+             isValidTagAt(tags, 0) && isValidTagAt(tags, 1) && isValidTagAt(tags, 2) &&
+             isValidTagAt(tags, 3) && isValidTagAt(tags, 4) && isValidTagAt(tags, 5) &&
+             isValidTagAt(tags, 6) && isValidTagAt(tags, 7) && isValidTagAt(tags, 8) &&
+             isValidTagAt(tags, 9) && isValidTagAt(tags, 10) && isValidTagAt(tags, 11) &&
+             isValidTagAt(tags, 12) && isValidTagAt(tags, 13) && isValidTagAt(tags, 14) &&
+             isValidTagAt(tags, 15) && isValidTagAt(tags, 16) && isValidTagAt(tags, 17) &&
+             isValidTagAt(tags, 18) && isValidTagAt(tags, 19) && isValidTagAt(tags, 20) &&
+             isValidTagAt(tags, 21) && isValidTagAt(tags, 22) && isValidTagAt(tags, 23) &&
+             isValidTagAt(tags, 24) && isValidTagAt(tags, 25) && isValidTagAt(tags, 26) &&
+             isValidTagAt(tags, 27) && isValidTagAt(tags, 28) && isValidTagAt(tags, 29);
+    }
+
+    // Validate a single attachment map inside an entry's attachments list
+    // Uses O(1) prefix slicing instead of regex on potentially large base64 strings.
+    function isValidAttachmentItem(item) {
+      return item is map &&
+             item.keys().hasOnly(['id', 'name', 'type', 'size', 'dataUrl', 'isImage', 'width', 'height']) &&
+             item.keys().hasAll(['id', 'name', 'type', 'size', 'dataUrl', 'isImage']) &&
+             item.id is string && item.id.size() > 0 && item.id.size() <= 128 &&
+             item.name is string && item.name.size() > 0 && item.name.size() <= 255 &&
+             item.type is string && item.type.size() <= 128 &&
+             item.size is number && item.size >= 0 && item.size <= 716800 &&
+             item.dataUrl is string &&
+             item.dataUrl.size() >= 5 &&
+             item.dataUrl.size() <= 750000 &&
+             item.dataUrl[0:5] == 'data:' &&
+             item.isImage is bool &&
+             isValidOptionalDimension(item, 'width') &&
+             isValidOptionalDimension(item, 'height');
+    }
+
+    // Validate attachments list (up to 4 attachment maps) without unsupported loops
+    function isValidAttachmentsList(attachments) {
+      return attachments is list &&
+             attachments.size() <= 4 &&
+             (attachments.size() < 1 || isValidAttachmentItem(attachments[0])) &&
+             (attachments.size() < 2 || isValidAttachmentItem(attachments[1])) &&
+             (attachments.size() < 3 || isValidAttachmentItem(attachments[2])) &&
+             (attachments.size() < 4 || isValidAttachmentItem(attachments[3]));
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidMood(mood) {
+      return mood is string &&
+             mood in [
+               'radiant', 'calm', 'neutral', 'weary', 'tough',
+               'great', 'good', 'low'
+             ];
+    }
+
+    function isValidEntry(data, dateKey) {
+      return data.keys().hasOnly([
+               'dateKey', 'title', 'mood', 'highlight', 'summary',
+               'goals', 'tags', 'attachments', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasAll(['dateKey']) &&
+             data.dateKey is string &&
+             isValidDateKey(data.dateKey) &&
+             data.dateKey == dateKey &&
+             isValidOptionalString(data, 'title', 0, 120) &&
+             (!('mood' in data) || isValidMood(data.mood)) &&
+             isValidOptionalString(data, 'highlight', 0, 140) &&
+             isValidOptionalString(data, 'summary', 0, 50000) &&
+             (!('goals' in data) || isValidGoalsList(data.goals)) &&
+             (!('tags' in data) || isValidTagsList(data.tags)) &&
+             (!('attachments' in data) || isValidAttachmentsList(data.attachments)) &&
+             isValidOptionalEpochMs(data, 'createdAt') &&
+             isValidOptionalEpochMs(data, 'updatedAt');
+    }
+
+    function isValidPreferences(data) {
+      return data.keys().hasOnly(['theme', 'palette']) &&
+             data.keys().size() > 0 &&
+             (!('theme' in data) || (data.theme is string && data.theme in ['dark', 'light'])) &&
+             (!('palette' in data) || (data.palette is string && data.palette in [
+               'obsidian-champagne',
+               'velvet-rose',
+               'botanical-sage',
+               'kiln-ochre',
+               'plum-apricot'
+             ]));
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /artifacts/daily-summary-app/users/{userId} {
+
+      // Daily journal entries keyed by YYYY-MM-DD
+      match /entries/{dateKey} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidDateKey(dateKey) &&
+                         isValidEntry(request.resource.data, dateKey);
+        allow update: if isOwner(userId) &&
+                         isValidDateKey(dateKey) &&
+                         isValidEntry(request.resource.data, dateKey);
+        allow delete: if isOwner(userId);
+      }
+
+      // User UI preferences (theme and color palette)
+      match /preferences/ui {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidPreferences(request.resource.data);
+        allow update: if isOwner(userId) && isValidPreferences(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Strict default-deny on all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
