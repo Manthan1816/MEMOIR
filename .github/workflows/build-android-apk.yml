@@ -161,7 +161,76 @@ jobs:
             fs.writeFileSync(colorsPath, `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#090807</color>\n</resources>\n`, 'utf8');
           }
 
-          console.log('Gradle & colors patched successfully.');
+          // 5. Bump versionCode/versionName so updates install cleanly over previous APK
+          let vAppGradle = fs.readFileSync(appGradlePath, 'utf8');
+          vAppGradle = vAppGradle.replace(/versionCode\s+\d+/, 'versionCode 2');
+          vAppGradle = vAppGradle.replace(/versionName\s+"[^"]+"/, 'versionName "1.0.1"');
+          fs.writeFileSync(appGradlePath, vAppGradle, 'utf8');
+
+          // 6. Patch MainActivity.java so Android status bar, camera cutout, nav bar & keyboard never overlap UI
+          const mainActivityPath = path.join(androidDir, 'app', 'src', 'main', 'java', 'com', 'manthan', 'memoir', 'MainActivity.java');
+          fs.writeFileSync(mainActivityPath, `package com.manthan.memoir;
+
+import android.graphics.Color;
+import android.os.Bundle;
+import android.view.View;
+import android.view.Window;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        Window window = getWindow();
+        int bgColor = Color.parseColor("#090807");
+        window.setStatusBarColor(bgColor);
+        window.setNavigationBarColor(bgColor);
+        window.getDecorView().setBackgroundColor(bgColor);
+
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
+        if (controller != null) {
+            controller.setAppearanceLightStatusBars(false);
+            controller.setAppearanceLightNavigationBars(false);
+        }
+
+        View content = findViewById(android.R.id.content);
+        if (content != null) {
+            content.setBackgroundColor(bgColor);
+            ViewCompat.setOnApplyWindowInsetsListener(content, (v, windowInsets) -> {
+                Insets bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars()
+                        | WindowInsetsCompat.Type.displayCutout()
+                        | WindowInsetsCompat.Type.ime()
+                );
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return WindowInsetsCompat.CONSUMED;
+            });
+            ViewCompat.requestApplyInsets(content);
+        }
+    }
+}
+`, 'utf8');
+
+          // 7. Set dark windowBackground & fitsSystemWindows in styles.xml to avoid white flash behind status bar
+          const stylesPath = path.join(androidDir, 'app', 'src', 'main', 'res', 'values', 'styles.xml');
+          if (fs.existsSync(stylesPath)) {
+            let styles = fs.readFileSync(stylesPath, 'utf8');
+            if (!styles.includes('android:windowBackground')) {
+              styles = styles.replace(
+                /<style name="AppTheme\.NoActionBar"[^>]*>/,
+                (m) => `${m}\n        <item name="android:windowBackground">#090807</item>\n        <item name="android:statusBarColor">#090807</item>\n        <item name="android:navigationBarColor">#090807</item>\n        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>`
+              );
+              fs.writeFileSync(stylesPath, styles, 'utf8');
+            }
+          }
+
+          console.log('Gradle, colors, styles & MainActivity insets patched successfully.');
           EOF
 
       - name: Generate Android launcher icons from Memoir PNGs
