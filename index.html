@@ -2,7 +2,7 @@
 <html lang="en" class="dark" data-palette="obsidian-champagne">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Memoir" />
@@ -330,24 +330,50 @@
     .animate-pin-shake {
       animation: pinShake 0.32s ease-in-out;
     }
+
+    /* Safe-area insets for notched phones, Android status/nav bars & iOS PWAs */
+    header {
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+    }
+    main {
+      padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+      padding-left: max(1rem, env(safe-area-inset-left, 0px));
+      padding-right: max(1rem, env(safe-area-inset-right, 0px));
+    }
+    #toast-container {
+      bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    }
+    #lock-overlay {
+      padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
   </style>
 </head>
 <body class="min-h-screen transition-colors duration-300 font-sans selection:bg-[var(--accent-10)] selection:text-[var(--accent-10-text)]">
 
   <!-- Minimal Translucent Top Bar -->
-  <header class="sticky top-0 z-30 bg-[var(--bg-60)]/80 backdrop-blur-xl border-b border-[var(--border-subtle)]">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-4">
+  <header class="sticky top-0 z-30 bg-[var(--bg-60)]/90 backdrop-blur-xl border-b border-[var(--border-subtle)]">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-10 min-h-[60px] h-15 sm:h-16 py-2 sm:py-0 flex items-center justify-between gap-2 sm:gap-4">
 
       <!-- Editorial Wordmark -->
-      <div class="flex items-center gap-3.5">
-        <div class="w-8 h-8 rounded-full bg-[var(--accent-10)] text-[var(--accent-10-text)] flex items-center justify-center shadow-sm">
+      <div class="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
+        <div class="w-8 h-8 rounded-full bg-[var(--accent-10)] text-[var(--accent-10-text)] flex items-center justify-center shadow-sm shrink-0">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
           </svg>
         </div>
         <div class="flex flex-col">
           <div class="flex items-baseline gap-2">
-            <h1 class="font-serif text-xl font-medium tracking-tight text-[var(--text-primary)] leading-none">Memoir</h1>
+            <h1 class="font-serif text-lg sm:text-xl font-medium tracking-tight text-[var(--text-primary)] leading-none">Memoir</h1>
             <span class="hidden sm:inline-block w-1 h-1 rounded-full bg-[var(--border-30)]"></span>
             <span id="sync-status" class="hidden sm:inline-block font-mono text-[10px] uppercase tracking-widest text-[var(--text-muted)]">Connecting</span>
           </div>
@@ -355,9 +381,9 @@
       </div>
 
       <!-- Header Utility Controls -->
-      <div class="flex items-center gap-2 sm:gap-2.5">
+      <div class="flex items-center gap-1.5 sm:gap-2.5 overflow-x-auto no-scrollbar max-w-full py-1">
         <!-- Compact Entries & Streak Pill (Streak visible on mobile too) -->
-        <div class="flex items-center gap-2 sm:gap-3 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-[var(--surface-30)] border border-[var(--border-30)] text-xs">
+        <div class="flex items-center gap-1.5 sm:gap-3 px-2 sm:px-3.5 py-1.5 rounded-full bg-[var(--surface-30)] border border-[var(--border-30)] text-xs shrink-0">
           <div class="hidden md:flex items-center gap-1.5" title="Total saved days">
             <span class="text-[var(--text-muted)]">Days</span>
             <span id="stat-total" class="font-mono font-medium text-[var(--text-primary)]">0</span>
@@ -371,7 +397,7 @@
         </div>
 
         <!-- Focus Mode Toggle -->
-        <button id="btn-focus-mode" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--surface-30)] text-[var(--text-secondary)] border border-[var(--border-30)] hover:text-[var(--text-primary)] hover:border-[var(--text-muted)] transition" title="Hide sidebar for quiet writing">
+        <button id="btn-focus-mode" type="button" class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--surface-30)] text-[var(--text-secondary)] border border-[var(--border-30)] hover:text-[var(--text-primary)] hover:border-[var(--text-muted)] transition shrink-0" title="Hide sidebar for quiet writing">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
           </svg>
@@ -379,7 +405,7 @@
         </button>
 
         <!-- Stats Button -->
-        <button id="btn-open-insights" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--surface-30)] text-[var(--text-secondary)] border border-[var(--border-30)] hover:text-[var(--text-primary)] hover:border-[var(--text-muted)] transition" title="View your stats and rank">
+        <button id="btn-open-insights" type="button" class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--surface-30)] text-[var(--text-secondary)] border border-[var(--border-30)] hover:text-[var(--text-primary)] hover:border-[var(--text-muted)] transition shrink-0" title="View your stats and rank">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
           </svg>
@@ -387,7 +413,7 @@
         </button>
 
         <!-- Export Button -->
-        <button id="btn-open-export" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--surface-30)] text-[var(--text-secondary)] border border-[var(--border-30)] hover:text-[var(--text-primary)] hover:border-[var(--text-muted)] transition" title="Download your entries">
+        <button id="btn-open-export" type="button" class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--surface-30)] text-[var(--text-secondary)] border border-[var(--border-30)] hover:text-[var(--text-primary)] hover:border-[var(--text-muted)] transition shrink-0" title="Download your entries">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           </svg>
@@ -395,7 +421,7 @@
         </button>
 
         <!-- Cloud Sync Button -->
-        <button id="btn-open-cloud" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--surface-30)] text-[var(--text-secondary)] border border-[var(--border-30)] hover:text-[var(--text-primary)] hover:border-[var(--accent-10)] transition" title="Online backup & multi-device sync">
+        <button id="btn-open-cloud" type="button" class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--surface-30)] text-[var(--text-secondary)] border border-[var(--border-30)] hover:text-[var(--text-primary)] hover:border-[var(--accent-10)] transition shrink-0" title="Online backup & multi-device sync">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
           </svg>
@@ -404,13 +430,13 @@
         </button>
 
         <!-- Colors Switcher Button -->
-        <button id="btn-open-palette" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--surface-30)] text-[var(--text-secondary)] border border-[var(--border-30)] hover:text-[var(--text-primary)] hover:border-[var(--accent-10)] transition" title="Change colors">
+        <button id="btn-open-palette" type="button" class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--surface-30)] text-[var(--text-secondary)] border border-[var(--border-30)] hover:text-[var(--text-primary)] hover:border-[var(--accent-10)] transition shrink-0" title="Change colors">
           <span class="w-2.5 h-2.5 rounded-full bg-[var(--accent-10)] ring-2 ring-[var(--accent-soft)]"></span>
           <span class="hidden sm:inline">Colors</span>
         </button>
 
         <!-- Lock Now Button (Shown only when PIN is enabled) -->
-        <button id="btn-lock-now" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--accent-soft)] text-[var(--accent-10)] border border-[var(--accent-10)]/30 hover:bg-[var(--accent-10)] hover:text-[var(--accent-10-text)] transition" title="Lock journal now">
+        <button id="btn-lock-now" type="button" class="hidden inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--accent-soft)] text-[var(--accent-10)] border border-[var(--accent-10)]/30 hover:bg-[var(--accent-10)] hover:text-[var(--accent-10-text)] transition shrink-0" title="Lock journal now">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
           </svg>
@@ -418,7 +444,7 @@
         </button>
 
         <!-- Privacy & Security Button -->
-        <button id="btn-open-privacy" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--surface-30)] text-[var(--text-secondary)] border border-[var(--border-30)] hover:text-[var(--text-primary)] hover:border-[var(--accent-10)] transition" title="Privacy & PIN Lock">
+        <button id="btn-open-privacy" type="button" class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 rounded-full text-xs font-medium bg-[var(--surface-30)] text-[var(--text-secondary)] border border-[var(--border-30)] hover:text-[var(--text-primary)] hover:border-[var(--accent-10)] transition shrink-0" title="Privacy & PIN Lock">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
           </svg>
@@ -427,7 +453,7 @@
         </button>
 
         <!-- Theme Toggle -->
-        <button id="btn-theme-toggle" type="button" class="w-8 h-8 rounded-full flex items-center justify-center bg-[var(--surface-30)] text-[var(--text-primary)] border border-[var(--border-30)] hover:border-[var(--accent-10)] transition" aria-label="Toggle Dark or Light mode" title="Switch Theme">
+        <button id="btn-theme-toggle" type="button" class="w-8 h-8 rounded-full flex items-center justify-center bg-[var(--surface-30)] text-[var(--text-primary)] border border-[var(--border-30)] hover:border-[var(--accent-10)] transition shrink-0" aria-label="Toggle Dark or Light mode" title="Switch Theme">
           <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
           </svg>
