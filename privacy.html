@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090807" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23E5B567'/%3E%3Cpath d='M10 10.5c2 0 4 .7 6 2 2-1.3 4-2 6-2v11c-2 0-4 .7-6 2-2-1.3-4-2-6-2v-11z' fill='none' stroke='%23120E08' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>Privacy Policy — Memoir</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #090807;
+      --surface: #12100E;
+      --border: #28231E;
+      --accent: #E5B567;
+      --text: #F5F1E9;
+      --muted: #AEA599;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      line-height: 1.7;
+      padding: 2rem 1.25rem 4rem;
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 2.25rem 2rem;
+    }
+    .back {
+      display: inline-block;
+      margin-bottom: 1.5rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .back:hover { text-decoration: underline; }
+    h1 {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 2rem;
+      font-weight: 500;
+      margin: 0 0 0.35rem;
+    }
+    .updated {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 2rem;
+    }
+    h2 {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 1.25rem;
+      font-weight: 500;
+      color: var(--accent);
+      margin: 1.75rem 0 0.5rem;
+    }
+    p, li { color: var(--muted); font-size: 0.95rem; }
+    ul { padding-left: 1.25rem; }
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 0.15rem 0.4rem;
+      border-radius: 6px;
+    }
+    a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="./">← Back to Memoir</a>
+    <h1>Privacy Policy</h1>
+    <div class="updated">Last updated: December 30, 2026</div>
+
+    <p>
+      <strong>Memoir</strong> is a personal daily journaling application built with privacy at its core.
+      This policy explains what data Memoir stores, where it lives, and how it is protected across both the web app and Android app.
+    </p>
+
+    <h2>1. Where Your Journal Data Lives</h2>
+    <ul>
+      <li><strong>Local-first storage:</strong> By default, entries, goals, spendings, tags, preferences, and attachments are stored directly on your device inside browser/app <code>localStorage</code>.</li>
+      <li><strong>Optional local encryption:</strong> When you enable the 4–6 digit PIN lock with AES-GCM encryption, your locally stored entries are encrypted using a key derived from your PIN via PBKDF2 (120,000 iterations, SHA-256).</li>
+      <li><strong>Personal Cloud Sync (optional):</strong> If you sign in with Google or Email/Password, your entries and UI preferences sync exclusively to your private account path inside Google Firebase (Cloud Firestore) in <code>asia-south1</code>:
+        <ul>
+          <li><code>/artifacts/daily-summary-app/users/{your-uid}/entries/{dateKey}</code></li>
+          <li><code>/artifacts/daily-summary-app/users/{your-uid}/preferences/ui</code></li>
+        </ul>
+      </li>
+    </ul>
+
+    <h2>2. Access Control &amp; Security</h2>
+    <p>
+      Cloud Firestore Security Rules strictly enforce owner-only access (<code>request.auth != null &amp;&amp; request.auth.uid == userId</code>) with default-deny on all other paths. No other user can read, modify, or delete your entries.
+    </p>
+
+    <h2>3. Data We Do Not Collect or Sell</h2>
+    <ul>
+      <li>No ads, no third-party ad networks, and no data brokers.</li>
+      <li>No selling, renting, or sharing of your journal entries, moods, or spendings.</li>
+      <li>Optional <strong>Fix Grammar</strong> requests send text temporarily to LanguageTool's public grammar-checking endpoint only when you explicitly click the button.</li>
+      <li>Optional <strong>Voice-to-Text</strong> dictation uses your device/browser's built-in Speech Recognition API only when you tap the microphone button.</li>
+    </ul>
+
+    <h2>4. Data Export &amp; Deletion</h2>
+    <p>
+      You own your data completely. At any time inside Memoir, you can export your entire journal as Markdown (<code>.md</code>) or JSON (<code>.json</code>), delete individual entries, clear browser/app storage, or sign out of cloud sync.
+    </p>
+
+    <h2>5. Contact</h2>
+    <p>
+      For questions about Memoir's privacy practices or to request account data deletion, visit the project repository at
+      <a href="https://github.com/Manthan1816/MEMOIR" target="_blank" rel="noopener noreferrer">github.com/Manthan1816/MEMOIR</a>.
+    </p>
+  </main>
+</body>
+</html>
