@@ -163,8 +163,8 @@ jobs:
 
           // 5. Bump versionCode/versionName so updates install cleanly over previous APK
           let vAppGradle = fs.readFileSync(appGradlePath, 'utf8');
-          vAppGradle = vAppGradle.replace(/versionCode\s+\d+/, 'versionCode 2');
-          vAppGradle = vAppGradle.replace(/versionName\s+"[^"]+"/, 'versionName "1.0.1"');
+          vAppGradle = vAppGradle.replace(/versionCode\s+\d+/, 'versionCode 3');
+          vAppGradle = vAppGradle.replace(/versionName\s+"[^"]+"/, 'versionName "1.1.0"');
           fs.writeFileSync(appGradlePath, vAppGradle, 'utf8');
 
           // 6. Copy MainActivity.java with native WindowInsets handling
