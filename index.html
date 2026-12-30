@@ -630,9 +630,9 @@
 
           <!-- Daily Question & Optional Quick Layouts -->
           <div class="relative flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-4 py-2.5 rounded-2xl border border-dashed border-[var(--border-30)] bg-[var(--bg-60)]/40">
-            <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              <span class="font-mono text-[10px] uppercase tracking-widest text-[var(--accent-10)] shrink-0">Idea</span>
-              <p id="prompt-text" class="text-xs sm:text-sm italic font-serif text-[var(--text-secondary)] truncate">What was the best part of your day?</p>
+            <div class="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
+              <span id="prompt-badge" class="font-mono text-[10px] uppercase tracking-widest text-[var(--accent-10)] shrink-0 mt-0.5 sm:mt-0">Idea</span>
+              <p id="prompt-text" class="text-xs sm:text-sm italic font-serif text-[var(--text-secondary)] leading-snug">What was the best part of your day?</p>
             </div>
             <div class="flex items-center gap-1 shrink-0">
               <button id="btn-insert-prompt" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-30-elevated)] transition" title="Add this question to your note">
@@ -772,7 +772,23 @@
               </button>
             </div>
 
-            <div class="flex items-center gap-2.5 ml-auto">
+            <div class="flex items-center gap-2 sm:gap-2.5 ml-auto flex-wrap justify-end">
+              <!-- Voice-to-Text Mic Button (hidden if unsupported by browser) -->
+              <button
+                id="btn-voice-mic"
+                type="button"
+                class="hidden inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full text-xs font-medium bg-[var(--surface-30-elevated)] text-[var(--text-primary)] border border-[var(--border-30)] hover:border-[var(--accent-10)] transition active:scale-[0.98]"
+                title="Dictate your entry by voice"
+                aria-label="Voice dictation"
+                aria-pressed="false"
+              >
+                <span id="voice-mic-dot" class="hidden w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+                <svg id="icon-voice-mic" class="w-3.5 h-3.5 text-[var(--accent-10)]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4m-4 0h8" />
+                </svg>
+                <span id="btn-voice-mic-text" class="hidden sm:inline">Speak</span>
+              </button>
               <button
                 id="btn-fix-grammar"
                 type="button"
@@ -839,6 +855,29 @@
             </div>
           </div>
         </button>
+
+        <!-- On This Day / Memory Card (auto-shown when past entries exist) -->
+        <div id="memory-card" class="hidden editorial-surface rounded-[24px] p-5 space-y-3 animate-fade-up">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent-10)] shrink-0"></span>
+              <span id="memory-card-badge" class="font-mono text-[10px] uppercase tracking-widest text-[var(--accent-10)] truncate">On This Day</span>
+            </div>
+            <button id="btn-shuffle-memory" type="button" class="p-1.5 rounded-full text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-30-elevated)] transition shrink-0" title="Show another memory" aria-label="Show another memory">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+          </div>
+          <button id="btn-open-memory" type="button" class="w-full text-left p-3.5 rounded-2xl bg-[var(--surface-30-elevated)]/60 border border-[var(--border-subtle)] hover:border-[var(--accent-10)]/50 transition space-y-1 group">
+            <div class="flex items-center justify-between gap-2">
+              <span id="memory-card-date" class="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]"></span>
+              <span class="font-mono text-[10px] text-[var(--accent-10)] group-hover:translate-x-0.5 transition">Open →</span>
+            </div>
+            <div id="memory-card-title" class="font-serif text-base font-medium text-[var(--text-primary)] truncate">Untitled day</div>
+            <p id="memory-card-snippet" class="text-xs text-[var(--text-secondary)] line-clamp-2 leading-relaxed"></p>
+          </button>
+        </div>
 
         <!-- Monthly Mini-Calendar -->
         <div class="editorial-surface rounded-[24px] p-5">
@@ -1106,6 +1145,32 @@
           <div class="p-2 rounded-xl bg-[var(--surface-30)]/80 border border-[var(--border-subtle)]">
             <div id="insight-pts-depth" class="font-mono text-xs font-medium text-[var(--text-primary)]">+0</div>
             <div class="font-mono text-[9px] uppercase tracking-wider text-[var(--text-muted)] mt-0.5">Goals &amp; Bonus</div>
+          </div>
+        </div>
+
+        <!-- Monthly Wrap-Up ("This Month") -->
+        <div class="p-3.5 rounded-2xl bg-[var(--surface-30)]/75 border border-[var(--border-subtle)] space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-[10px] uppercase tracking-widest text-[var(--accent-10)]">This Month</span>
+            <span id="insight-month-label" class="font-mono text-[10px] text-[var(--text-muted)]"></span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="p-2.5 rounded-xl bg-[var(--surface-30-elevated)]/70 border border-[var(--border-subtle)]">
+              <div id="insight-month-days" class="font-serif text-lg font-medium text-[var(--text-primary)] leading-tight">0</div>
+              <div class="font-mono text-[9px] uppercase tracking-wider text-[var(--text-muted)] mt-0.5">Days Written</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[var(--surface-30-elevated)]/70 border border-[var(--border-subtle)]">
+              <div id="insight-month-mood" class="font-serif text-lg font-medium text-[var(--text-primary)] leading-tight">—</div>
+              <div class="font-mono text-[9px] uppercase tracking-wider text-[var(--text-muted)] mt-0.5">Top Mood</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[var(--surface-30-elevated)]/70 border border-[var(--border-subtle)]">
+              <div id="insight-month-words" class="font-serif text-lg font-medium text-[var(--text-primary)] leading-tight">0</div>
+              <div class="font-mono text-[9px] uppercase tracking-wider text-[var(--text-muted)] mt-0.5">Words Written</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-[var(--surface-30-elevated)]/70 border border-[var(--border-subtle)]">
+              <div id="insight-month-wrap-spending" class="font-serif text-lg font-medium text-[var(--accent-10)] leading-tight">₹0</div>
+              <div class="font-mono text-[9px] uppercase tracking-wider text-[var(--text-muted)] mt-0.5">Spent</div>
+            </div>
           </div>
         </div>
 
@@ -1686,15 +1751,70 @@
       }
     ];
 
-    const REFLECTION_PROMPTS = [
-      'What was the best part of your day?',
-      'What is one small win from today?',
-      'What was hard today, and how did you handle it?',
-      'Who or what made you smile today?',
-      'What is something new you learned today?',
-      'What are you thankful for today?',
-      'What is one thing you want to focus on tomorrow?'
-    ];
+    const MOOD_PROMPTS = {
+      radiant: [
+        'What was the exact moment today that made you smile the most?',
+        'What went even better than you expected today?',
+        'Who brought good energy into your day, and what did they do?',
+        'What win—big or small—are you genuinely proud of today?',
+        'If you could replay one hour of today, which one would it be?',
+        'What surprised you in the best way today?',
+        'What did you do today that felt completely like yourself?',
+        'What is one detail from today you never want to forget?',
+        'What made today feel lighter or easier than usual?',
+        'How can you bring a little bit of today’s energy into tomorrow?'
+      ],
+      calm: [
+        'What went smoothly today without much effort?',
+        'What small moment quietly made your day better?',
+        'What did you finish today that felt good to cross off?',
+        'Did you have a good conversation or laugh with someone today?',
+        'What is something interesting you learned, watched, or noticed today?',
+        'What part of your routine worked really well today?',
+        'What are you quietly grateful for right now?',
+        'What helped you stay focused or at ease today?',
+        'What is one thing you are looking forward to tomorrow?',
+        'If you described today in three words, what would they be and why?'
+      ],
+      neutral: [
+        'Did today fly by or drag on—and what took up most of it?',
+        'Even on a regular day, what was one small thing worth noting?',
+        'What has been sitting in the back of your mind today?',
+        'Who did you talk to or cross paths with today?',
+        'Was there a moment today where your mood shifted, even slightly?',
+        'What felt a bit repetitive today, and what broke the routine?',
+        'What did you spend most of your time and attention on?',
+        'Is there something you meant to do today that you kept putting off?',
+        'If today were a short scene in a movie, what would be happening?',
+        'What is one small change that would make tomorrow more interesting?'
+      ],
+      weary: [
+        'What drained your battery the most today?',
+        'Are you more physically tired, mentally drained, or socially worn out?',
+        'Even while running low, what is one thing you still got through today?',
+        'What took way more effort today than it should have?',
+        'Did you get any real breaks today, or was it nonstop?',
+        'What is one thing on your list you can guilt-free leave for tomorrow?',
+        'What has been quietly weighing on your energy this week?',
+        'What does your body or mind need most right now to recharge?',
+        'What is one comforting thing you can do before going to sleep tonight?',
+        'How can you make tomorrow a little gentler on yourself?'
+      ],
+      tough: [
+        'What happened today that threw everything off?',
+        'What is the heaviest thought on your mind right now—let it out here.',
+        'What frustrated, hurt, or stressed you the most today?',
+        'Is there something you wish you had said or done differently today?',
+        'What part of today felt out of your control?',
+        'What do you want to vent out and leave on this page tonight?',
+        'Even on a hard day, did anything—or anyone—give you a tiny bit of relief?',
+        'What did you survive or handle today that wasn’t easy?',
+        'If a close friend had your exact day, what would you tell them right now?',
+        'What is one small, realistic step that could make tomorrow feel a bit lighter?'
+      ]
+    };
+
+    const REFLECTION_PROMPTS = Object.values(MOOD_PROMPTS).flat();
 
     const DEFAULT_TAGS = ['Work', 'Study', 'Personal', 'Health', 'Ideas'];
 
@@ -1937,12 +2057,25 @@
       inputSpendingAmount: document.getElementById('input-spending-amount'),
       btnAddSpending: document.getElementById('btn-add-spending'),
 
+      promptBadge: document.getElementById('prompt-badge'),
       promptText: document.getElementById('prompt-text'),
       btnInsertPrompt: document.getElementById('btn-insert-prompt'),
       btnShufflePrompt: document.getElementById('btn-shuffle-prompt'),
       btnToggleStarters: document.getElementById('btn-toggle-starters'),
       startersMenu: document.getElementById('starters-menu'),
       startersList: document.getElementById('starters-list'),
+
+      btnVoiceMic: document.getElementById('btn-voice-mic'),
+      btnVoiceMicText: document.getElementById('btn-voice-mic-text'),
+      voiceMicDot: document.getElementById('voice-mic-dot'),
+
+      memoryCard: document.getElementById('memory-card'),
+      memoryCardBadge: document.getElementById('memory-card-badge'),
+      btnShuffleMemory: document.getElementById('btn-shuffle-memory'),
+      btnOpenMemory: document.getElementById('btn-open-memory'),
+      memoryCardDate: document.getElementById('memory-card-date'),
+      memoryCardTitle: document.getElementById('memory-card-title'),
+      memoryCardSnippet: document.getElementById('memory-card-snippet'),
 
       inputSummary: document.getElementById('input-summary'),
       grammarPreviewPanel: document.getElementById('grammar-preview-panel'),
@@ -2019,6 +2152,11 @@
       insightMonthSpending: document.getElementById('insight-month-spending'),
       insightAvgSpending: document.getElementById('insight-avg-spending'),
       insightTotalSpending: document.getElementById('insight-total-spending'),
+      insightMonthLabel: document.getElementById('insight-month-label'),
+      insightMonthDays: document.getElementById('insight-month-days'),
+      insightMonthMood: document.getElementById('insight-month-mood'),
+      insightMonthWords: document.getElementById('insight-month-words'),
+      insightMonthWrapSpending: document.getElementById('insight-month-wrap-spending'),
       insightRankBadge: document.getElementById('insight-rank-badge'),
       insightRankName: document.getElementById('insight-rank-name'),
       insightRankTier: document.getElementById('insight-rank-tier'),
@@ -3251,15 +3389,210 @@
         btn.innerHTML = `${m.svg}<span>${escapeHtml(m.label)}</span>`;
         btn.addEventListener('click', () => {
           selectedMood = m.id;
+          currentPromptIndex = 0;
           renderMoodSelector();
+          renderPrompt();
           scheduleAutoSave();
         });
         els.moodSelector.appendChild(btn);
       });
     }
 
+    function getPromptsForCurrentMood() {
+      const moodId = normalizeMood(selectedMood);
+      return MOOD_PROMPTS[moodId] || MOOD_PROMPTS.calm;
+    }
+
     function renderPrompt() {
-      els.promptText.textContent = REFLECTION_PROMPTS[currentPromptIndex % REFLECTION_PROMPTS.length];
+      const moodId = normalizeMood(selectedMood);
+      const moodObj = MOODS.find(m => m.id === moodId);
+      const prompts = getPromptsForCurrentMood();
+      const idx = currentPromptIndex % prompts.length;
+      if (els.promptBadge) {
+        els.promptBadge.textContent = moodObj
+          ? `Idea · ${moodObj.label} (${idx + 1}/${prompts.length})`
+          : `Idea (${idx + 1}/${prompts.length})`;
+      }
+      els.promptText.textContent = prompts[idx];
+    }
+
+    // ==========================================
+    // VOICE-TO-TEXT DICTATION (WEB SPEECH API)
+    // ==========================================
+    let speechRecognition = null;
+    let isDictating = false;
+
+    function updateVoiceMicUI(listening) {
+      isDictating = listening;
+      if (!els.btnVoiceMic) return;
+      els.btnVoiceMic.setAttribute('aria-pressed', String(listening));
+      els.voiceMicDot?.classList.toggle('hidden', !listening);
+      if (els.btnVoiceMicText) els.btnVoiceMicText.textContent = listening ? 'Listening…' : 'Speak';
+      els.btnVoiceMic.classList.toggle('border-red-500/60', listening);
+      els.btnVoiceMic.classList.toggle('bg-[var(--accent-soft)]', listening);
+    }
+
+    function initVoiceDictation() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec || !els.btnVoiceMic) return;
+
+      els.btnVoiceMic.classList.remove('hidden');
+
+      speechRecognition = new SpeechRec();
+      speechRecognition.continuous = true;
+      speechRecognition.interimResults = false;
+      speechRecognition.lang = navigator.language || 'en-US';
+
+      speechRecognition.onresult = (event) => {
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            transcript += event.results[i][0].transcript;
+          }
+        }
+        const cleaned = transcript.trim();
+        if (!cleaned) return;
+        const existing = els.inputSummary.value;
+        const sep = existing && !/\s$/.test(existing) ? ' ' : '';
+        els.inputSummary.value = `${existing}${sep}${cleaned}`;
+        updateWordCount();
+        scheduleAutoSave();
+      };
+
+      speechRecognition.onerror = (event) => {
+        updateVoiceMicUI(false);
+        if (event?.error === 'not-allowed' || event?.error === 'service-not-allowed') {
+          showToast('Microphone permission denied.');
+        } else if (event?.error && event.error !== 'no-speech' && event.error !== 'aborted') {
+          showToast('Voice dictation stopped. Try again.');
+        }
+      };
+
+      speechRecognition.onend = () => {
+        updateVoiceMicUI(false);
+      };
+
+      els.btnVoiceMic.addEventListener('click', () => {
+        if (isDictating) {
+          try { speechRecognition.stop(); } catch (e) {}
+          updateVoiceMicUI(false);
+        } else {
+          try {
+            speechRecognition.start();
+            updateVoiceMicUI(true);
+            showToast('Listening… tap again to stop.');
+          } catch (e) {
+            updateVoiceMicUI(false);
+            showToast('Could not start microphone.');
+          }
+        }
+      });
+    }
+
+    // ==========================================
+    // "ON THIS DAY" / MEMORY CARD
+    // ==========================================
+    let currentMemoryDateKey = null;
+
+    function pickMemoryEntry(forceRandom = false) {
+      const todayKey = getTodayKey();
+      const pastEntries = Array.from(entriesMap.values()).filter(e => e && e.dateKey && e.dateKey !== todayKey);
+      if (pastEntries.length === 0) return null;
+
+      if (!forceRandom) {
+        const now = parseDateKey(todayKey);
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+
+        const yearAgoKey = `${y - 1}-${m}-${d}`;
+        if (entriesMap.has(yearAgoKey)) {
+          return { entry: entriesMap.get(yearAgoKey), badge: '1 Year Ago Today' };
+        }
+
+        const prevMonthDate = new Date(y, now.getMonth() - 1, now.getDate());
+        const monthAgoKey = formatDateKey(prevMonthDate);
+        if (entriesMap.has(monthAgoKey)) {
+          return { entry: entriesMap.get(monthAgoKey), badge: '1 Month Ago' };
+        }
+
+        // Fallback: any earlier year same month & day
+        const sameMonthDay = pastEntries.find(e => e.dateKey.endsWith(`-${m}-${d}`));
+        if (sameMonthDay) {
+          return { entry: sameMonthDay, badge: 'On This Day' };
+        }
+      }
+
+      const pool = pastEntries.length > 1
+        ? pastEntries.filter(e => e.dateKey !== currentMemoryDateKey)
+        : pastEntries;
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      return { entry: chosen, badge: 'Past Memory' };
+    }
+
+    function renderMemoryCard(forceRandom = false) {
+      if (!els.memoryCard) return;
+      const picked = pickMemoryEntry(forceRandom);
+      if (!picked) {
+        currentMemoryDateKey = null;
+        els.memoryCard.classList.add('hidden');
+        return;
+      }
+
+      currentMemoryDateKey = picked.entry.dateKey;
+      els.memoryCardBadge.textContent = picked.badge;
+      els.memoryCardDate.textContent = parseDateKey(picked.entry.dateKey).toLocaleDateString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+      els.memoryCardTitle.textContent = picked.entry.title || 'Untitled day';
+      els.memoryCardSnippet.textContent = (picked.entry.summary || picked.entry.highlight || 'Tap to revisit this entry.').trim();
+      els.memoryCard.classList.remove('hidden');
+    }
+
+    // ==========================================
+    // MONTHLY WRAP-UP (INSIDE STATS)
+    // ==========================================
+    function renderMonthlyWrapUp() {
+      if (!els.insightMonthDays) return;
+      const now = new Date();
+      const prefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      els.insightMonthLabel.textContent = now.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+      let days = 0;
+      let words = 0;
+      let spent = 0;
+      const moodTallies = new Map();
+
+      entriesMap.forEach((entry, key) => {
+        if (!String(key).startsWith(prefix)) return;
+        days++;
+        words += countWords(entry?.summary || '');
+        const m = normalizeMood(entry?.mood);
+        moodTallies.set(m, (moodTallies.get(m) || 0) + 1);
+        if (Array.isArray(entry?.spendings)) {
+          spent += entry.spendings.reduce((s, item) => s + (Number(item.amount) || 0), 0);
+        }
+      });
+
+      let topMoodLabel = '—';
+      let topCount = 0;
+      moodTallies.forEach((cnt, mId) => {
+        if (cnt > topCount) {
+          topCount = cnt;
+          const mObj = MOODS.find(x => x.id === mId);
+          topMoodLabel = mObj ? mObj.label : mId;
+        }
+      });
+
+      els.insightMonthDays.textContent = String(days);
+      els.insightMonthMood.textContent = topMoodLabel;
+      els.insightMonthWords.textContent = words.toLocaleString();
+      if (els.insightMonthWrapSpending) {
+        els.insightMonthWrapSpending.textContent = formatMoney(spent);
+      }
     }
 
     function renderStartersList() {
@@ -4286,6 +4619,7 @@
       renderTagFilterOptions();
       renderHistoryList();
       renderSpendingInsights();
+      renderMemoryCard(false);
     }
 
     // ==========================================
@@ -4299,6 +4633,7 @@
       els.insightBestStreak.textContent = String(stats.bestStreak);
       els.insightAvgWords.textContent = String(stats.avgWords);
       els.insightGoalsRate.textContent = stats.goalsRate;
+      renderMonthlyWrapUp();
       renderSpendingInsights();
 
       els.insightRankBadge.innerHTML = stats.rank.icon;
@@ -4637,16 +4972,22 @@
 
       // Prompt & Quick Layouts
       els.btnShufflePrompt.addEventListener('click', () => {
-        currentPromptIndex = (currentPromptIndex + 1) % REFLECTION_PROMPTS.length;
+        const prompts = getPromptsForCurrentMood();
+        currentPromptIndex = (currentPromptIndex + 1) % prompts.length;
         renderPrompt();
       });
       els.btnInsertPrompt.addEventListener('click', () => {
-        const prompt = REFLECTION_PROMPTS[currentPromptIndex % REFLECTION_PROMPTS.length];
+        const prompts = getPromptsForCurrentMood();
+        const prompt = prompts[currentPromptIndex % prompts.length];
         const existing = els.inputSummary.value.trim();
         els.inputSummary.value = existing ? `${els.inputSummary.value.trimEnd()}\n\n${prompt}\n` : `${prompt}\n`;
         updateWordCount();
         els.inputSummary.focus();
         scheduleAutoSave();
+      });
+      els.btnShuffleMemory?.addEventListener('click', () => renderMemoryCard(true));
+      els.btnOpenMemory?.addEventListener('click', () => {
+        if (currentMemoryDateKey) loadDateIntoEditor(currentMemoryDateKey);
       });
       els.btnToggleStarters.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -4799,6 +5140,7 @@
       updatePrivacyUI();
       renderPrompt();
       renderStartersList();
+      initVoiceDictation();
       bindEvents();
 
       if (privacyConfig.enabled) {
