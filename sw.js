@@ -1,7 +1,8 @@
-const CACHE_NAME = 'memoir-shell-v3';
+const CACHE_NAME = 'memoir-shell-v4';
 const APP_SHELL = [
   './',
   './index.html',
+  './privacy.html',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
